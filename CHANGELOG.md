@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.1](https://github.com/denehoffman/maryada/compare/v0.3.0...v0.3.1) (2026-12-13)
+
+
+### Features
+
+* **point:** Add binary64 functions enclosed by interval operations ([212bd84](https://github.com/denehoffman/maryada/commit/212bd84f7cda862b949a2d7117284765b33c44c7))
+
+
+### Bug fixes
+
+* **branch:** Enclose the minimum before the first evaluation ([6938238](https://github.com/denehoffman/maryada/commit/6938238dc4ea86d5d9b191c863039c1e3eaef200))
+
+
+### Documentation
+
+* **point:** Explain the scalar containment guarantee ([257fb8f](https://github.com/denehoffman/maryada/commit/257fb8f57e462199507f85ddfaef91094a7db978))
+
 ## [0.3.0](https://github.com/denehoffman/maryada/compare/v0.2.1...v0.3.0) (2026-11-26)
 
 

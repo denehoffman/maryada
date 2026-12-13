@@ -254,6 +254,31 @@ fn global_minimizer_encloses_a_quadratic_minimum() {
 }
 
 #[test]
+fn global_minimizer_does_not_exclude_an_unevaluated_minimum() {
+    let mut search = GlobalMinimizer::new(Interval::new(0.0, 1e-7), |x: &Interval| {
+        Ok::<_, core::convert::Infallible>(x.sqr() * 1e20)
+    });
+    let initial = search.advance(0).unwrap();
+    assert_eq!(initial.status, RunStatus::StepLimit);
+    assert_eq!(initial.evaluations, 0);
+    assert_eq!(initial.minimum, Interval::ENTIRE);
+    assert_eq!(
+        search.advance_progress(0).unwrap().minimum,
+        Interval::ENTIRE
+    );
+
+    let narrow = search.advance(1).unwrap();
+    assert_eq!(narrow.status, RunStatus::Exhausted);
+    assert!(narrow.minimum.contains(0.0));
+    assert!(narrow.minimum.wid() > 1.0);
+
+    let mut empty = GlobalMinimizer::new(Interval::EMPTY, |x: &Interval| {
+        Ok::<_, core::convert::Infallible>(*x)
+    });
+    assert!(empty.solve().unwrap().minimum.is_empty());
+}
+
+#[test]
 fn global_minimizer_retries_after_box_or_midpoint_errors() {
     for fail_on in [1_usize, 2] {
         let mut calls = 0_usize;

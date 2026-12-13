@@ -739,6 +739,9 @@ pub enum GlobalStep {
 pub struct GlobalMinimizationResult<D> {
     /// A rigorous interval containing the global minimum value.
     ///
+    /// Before evaluating the root this is [`Interval::ENTIRE`]. An empty
+    /// enclosure requires the search to have ruled out every domain.
+    ///
     /// The lower endpoint is the smallest lower bound among the queued,
     /// unresolved, and certified domains, while the upper endpoint is the best
     /// upper bound obtained from an evaluated domain or midpoint.  This
@@ -1235,10 +1238,10 @@ where
     }
 
     fn minimum(&self) -> Interval {
-        if self.lower == f64::INFINITY {
+        let frontier_lower = self.frontier_lower_bound();
+        if self.lower == f64::INFINITY && frontier_lower == f64::INFINITY {
             return Interval::EMPTY;
         }
-        let frontier_lower = self.frontier_lower_bound();
         let lower = if frontier_lower == f64::INFINITY {
             self.lower
         } else {

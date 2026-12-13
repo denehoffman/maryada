@@ -20,6 +20,25 @@ interval. Use `write_interval_decimal` with `DecimalIntervalFormat` for
 enclosing decimal endpoints or center-and-radius notation. Use `interval_to_text`
 for exact hexadecimal interchange.
 
+## Binary64 point functions
+
+Use `maryada::point` to evaluate a scalar and the ordinary interval operation
+to bound every such evaluation over a box. This also covers rounding of
+the scalar result for finite inputs in the real domain.
+
+```rust
+use maryada::{EnclosureOps, Interval, IntervalOps, point};
+
+let xs = Interval::new(-0.2, 0.5);
+let x = 0.1;
+assert!(xs.exp().contains(point::exp(x)));
+assert!(maryada::expm1(xs).contains(point::expm1(x)));
+```
+
+The module covers real arithmetic, elementary functions, integer rounding,
+and exact accumulation for `sum` and `dot`. See [the containment argument
+and floating-point assumptions](CONFORMANCE.md#binary64-point-operations).
+
 ## Features
 
 - `complex` enables rectangular `ComplexBox` and bare `ComplexDisk` arithmetic, elementary functions, and polar queries.

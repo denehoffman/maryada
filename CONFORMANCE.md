@@ -63,6 +63,39 @@ The `libm` dependency is pinned to version 0.2.16 so a later compatible release 
 
 Additional integration tests cover the required decimal, hexadecimal, rational, bracket, uncertain, decorated, empty, entire, and NaI literal forms; malformed and accuracy-relaxed inputs; text-output round trips; canonical and malformed big- and little-endian interchange encodings; and the required exception conditions.
 
+## Binary64 point operations
+
+The `point` module is an extension outside IEEE 1788.1. For finite binary64
+inputs in the real domain, each ordinary interval operation encloses the
+matching point result. The statement applies to every input in the box.
+It assumes binary64 operations with round-to-nearest, ties-to-even, gradual
+underflow and no excess precision. Overflow is represented by an infinite
+endpoint. The interval membership predicate is for finite real numbers.
+
+Let the exact result be `y`. A binary64 interval containing `y` necessarily
+contains both its downward and upward binary64 roundings. They coincide if
+`y` is representable. Thus a faithfully rounded scalar result belongs to
+every such interval, independently of how the interval kernel computes its
+bounds or whether the scalar approximation is monotone.
+
+The elementary point kernels rely on the [accuracy contract of fpmath
+0.2.0](https://docs.rs/fpmath/0.2.0/fpmath/#accuracy). Its error limit of
+0.5 + 2⁻¹⁰ ulp is strictly less than one step in the ordered sequence of
+binary64 values. The [upstream error measure](https://github.com/eduardosm/rust-fpmath/blob/b43435ec9f5cddf902290af8192f72fd24a5403e/tests/math/f64/mod.rs#L44-L92)
+counts each adjacent pair as one step even across a power of two. This
+implies faithful rounding, including at changes of spacing. Recheck that
+contract when changing the pinned version. The paired `sinpi_cospi` uses
+the same argument for each component with exact angle π times its input.
+The product with `Interval::PI` encloses that angle.
+
+Basic arithmetic uses binary64 rounding. The fused multiply-add and
+integer rounding functions use the pinned `libm` primitives. Scalar `sum`
+and `dot` reuse the exact accumulator and choose the nearest direction
+from the rounding bit, retained parity and sticky bits. Sign maps both
+zeros to zero. Real `pow` excludes negative bases and zero to a nonpositive
+exponent. The `atan2` cut takes +π for both signs of zero on the negative
+axis, and the origin has no real value.
+
 ## Conformance statement
 
 maryada provides all four conformance requirements in 1.5: the five decorations; all required operations in 6.7 with the mandatory accuracy modes; text input and output under 6.8.2 and 6.8.3; and the interchange representation under 7.3. The operation table supplies the tightness documentation required by 6.5.3 over the complete input range.

@@ -12,6 +12,7 @@ keywords = ["interval", "arithmetic", "ieee-1788", "numerics", "no-std"]
 categories = ["mathematics", "no-std", "science"]
 
 [dependencies]
+fpmath = { version = "=0.2.0", default-features = false }
 libm = { version = "=0.2.16", default-features = false }
 nalgebra = { version = "0.35.0", default-features = false, optional = true, features = ["libm"] }
 num-complex = { version = "0.4.6", default-features = false, optional = true }

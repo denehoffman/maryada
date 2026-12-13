@@ -22,6 +22,9 @@
 //! assert_eq!(y.bounds(), (1.0, 4.0));
 //! ```
 //!
+//! [`point`] provides binary64 counterparts to real interval operations. For
+//! example, `exp(xs)` encloses `point::exp(x)` for every finite `x` in `xs`.
+//!
 //! Operations return enclosing intervals. Decorated operations additionally
 //! propagate the weakest input or operation decoration. APIs that report IEEE
 //! exception conditions accept a [`SignalSink`]; pass `&mut ()` to ignore them.
@@ -48,6 +51,7 @@ mod interchange;
 #[cfg(feature = "linalg")]
 mod linalg;
 mod ops;
+pub mod point;
 mod rounding;
 #[cfg(feature = "serde")]
 mod serialization;

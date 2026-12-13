@@ -516,11 +516,46 @@ impl ExactSum {
         assert!(!carry, "exact reduction accumulator overflow");
     }
 
-    #[allow(clippy::arithmetic_side_effects, clippy::expect_used)]
-    pub(crate) fn finish(mut self, direction: Direction) -> f64 {
+    pub(crate) fn finish(self, direction: Direction) -> f64 {
         if self.infinite {
             return infinity(direction == Direction::Down);
         }
+        self.finite_parts().map_or_else(
+            || direction.exact_zero(),
+            |(value, sticky)| value.pack(sticky, direction),
+        )
+    }
+
+    // The leading two words retain the rounding bit even at a word
+    // boundary. All less significant bits contribute to the sticky flag.
+    #[allow(clippy::arithmetic_side_effects)]
+    pub(crate) fn finish_nearest(self) -> f64 {
+        let Some((value, sticky)) = self.finite_parts() else {
+            return 0.0;
+        };
+        let top = value.top_exponent();
+        let shift = (top - 52).max(-1074) - i64::from(value.exponent);
+        let away = if top > 1023 {
+            true
+        } else if (1..=128).contains(&shift) {
+            let half = 1_u128 << (shift - 1);
+            let odd = value.significand & (half << 1) != 0;
+            value.significand & half != 0 && (sticky || odd || value.significand & (half - 1) != 0)
+        } else {
+            // Exact, or strictly below half the smallest subnormal.
+            false
+        };
+        let direction = if away == value.negative {
+            Direction::Down
+        } else {
+            Direction::Up
+        };
+        value.pack(sticky, direction)
+    }
+
+    #[allow(clippy::arithmetic_side_effects, clippy::expect_used)]
+    fn finite_parts(mut self) -> Option<(WideDyadic, bool)> {
+        debug_assert!(!self.infinite);
         let negative = self.sign().is_lt();
         let (larger, smaller) = if negative {
             (&mut self.negative, &self.positive)
@@ -541,9 +576,7 @@ impl ExactSum {
             .enumerate()
             .rev()
             .skip_while(|(_, word)| **word == 0);
-        let Some((top_index, &top)) = words.next() else {
-            return direction.exact_zero();
-        };
+        let (top_index, &top) = words.next()?;
         let (index, significand) = if let Some((index, &next)) = words.next() {
             (index, (u128::from(top) << 64) | u128::from(next))
         } else {
@@ -552,12 +585,12 @@ impl ExactSum {
         // The two highest words provide at least 65 bits whenever there
         // are lower words. Their nonzero bits matter only as a sticky flag.
         let exponent = SUM_EXPONENT + 64 * i32::try_from(index).expect("bounded limb index");
-        WideDyadic {
+        let value = WideDyadic {
             negative,
             significand,
             exponent,
-        }
-        .pack(words.any(|(_, &word)| word != 0), direction)
+        };
+        Some((value, words.any(|(_, &word)| word != 0)))
     }
 }
 
